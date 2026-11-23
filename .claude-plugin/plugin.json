@@ -1,0 +1,21 @@
+{
+  "name": "claude-code-secret-print-guard",
+  "displayName": "Secret print guard for Claude Code",
+  "version": "0.1.0",
+  "description": "Stops Claude Code from printing an API key into the transcript with echo $KEY, printenv, env | grep or ${KEY:-default}.",
+  "author": {
+    "name": "Wizalnut (Epic production s.r.o.)",
+    "url": "https://wizalnut.com"
+  },
+  "homepage": "https://wizalnut.com/en/packs",
+  "repository": "https://github.com/PlatonKuruc/claude-code-secret-print-guard",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-code-hooks",
+    "ai-agents",
+    "quality-gates",
+    "secrets",
+    "security"
+  ]
+}

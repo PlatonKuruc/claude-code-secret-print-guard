@@ -1,0 +1,15 @@
+{
+  "name": "claude-code-secret-print-guard",
+  "description": "Secret print guard for Claude Code",
+  "owner": {
+    "name": "Wizalnut (Epic production s.r.o.)",
+    "url": "https://wizalnut.com"
+  },
+  "plugins": [
+    {
+      "name": "claude-code-secret-print-guard",
+      "source": "./",
+      "description": "Stops Claude Code from printing an API key into the transcript with echo $KEY, printenv, env | grep or ${KEY:-default}."
+    }
+  ]
+}
