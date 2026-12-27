@@ -12,7 +12,25 @@ The agent "checks" an API key with `echo $OPENAI_API_KEY`. The transcript is a f
 
 A PreToolUse hook blocks (exit 2) any Bash command that would print the value of a secret variable and tells the agent how to check it safely (set / missing, length, prefix). Deliberate print: add `SECRET_PRINT_OK` to the command.
 
+It recognises a secret by the variable's **name** (`KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH`, `BEARER`, `CREDENTIAL`, or lower-case names such as `api_key`, `access_token`, `password`) and follows the value through quotes, pipes, redirects, copies, `bash -c`, and one-liners in Python, Node, Ruby, Perl, PHP, awk and jq. It never runs the command.
+
+Blocked, for example: `echo $API_KEY`, `cat <<< $API_KEY`, `declare -p API_KEY`, `printenv`, `env | grep TOKEN`, `python3 -c 'import os; print(os.environ["API_KEY"])'`, `set -x` or `curl -v` with the secret in the command.
+
+Allowed, for example: `[ -n "$API_KEY" ]`, `${API_KEY:+set}`, `${#API_KEY}`, `${API_KEY:0:4}`, a hash, `env | cut -d= -f1`, writing to a file, and passing the value to a tool (`curl -H "Authorization: Bearer $API_KEY"`).
+
 Files: `pretooluse_secret_expansion_guard.sh`. Deterministic, no model in the loop.
+
+## What it cannot catch reliably
+
+The guard reads the command text before it runs. It reduces accidents; it is not a sandbox and does not stop someone who is trying to get around it.
+
+- **Secrets in files.** `cat .env`, `cat ~/.aws/credentials` or a private key file are not blocked. Neither are tools that print a stored secret, such as `gh auth token`, `security find-generic-password -w`, `op read` or `docker inspect`.
+- **Scripts on disk.** `python3 script.py`, `bash -x deploy.sh` or `npm run something` may print a secret; the guard does not open the files. It does see a script written and run in the same command.
+- **Split over several commands.** `echo "$MY_API_KEY" > key.txt` is allowed (nothing is printed), so a later `cat key.txt` prints it. The same goes for a variable copied to a harmless name in an earlier command.
+- **Names that do not look secret.** `DATABASE_URL`, `DSN` or `X` can hold a password, but the name does not say so. `env` and `printenv` without arguments are blocked for that reason.
+- **Tools that print what they are given.** Passing a secret to a tool as an argument or on stdin is allowed. If the tool echoes it (an error message, a verbose mode other than `curl -v`, an API that returns the request), the guard cannot know.
+- **Disguised commands.** Encoded text (`base64 -d | bash`), names assembled at run time, custom aliases, and unusual code inside one-liners.
+- **Pieces of a secret.** Up to 12 characters may be shown, for prefix checks. Several such commands together can reveal more.
 
 ## Install as a Claude Code plugin
 
@@ -28,8 +46,12 @@ Requirements: Claude Code 2.x, bash (macOS 3.2 is fine), python3, jq, git.
 ## Test it
 
 ```bash
-QG_HOOKS_DIR="$PWD/hooks" bash hooks/tests/run_tests.sh
+bash hooks/tests/run_tests.sh
 ```
+
+This tests the hook in this checkout; set `QG_HOOKS_DIR` to test another copy. The same command runs on Linux and macOS for every pull request.
+
+`pretooluse_secret_expansion_guard.sh` is the same file, byte for byte, in [wizalnut-quality-gates](https://github.com/PlatonKuruc/wizalnut-quality-gates). Change both together.
 
 ## Switch it off
 
